@@ -1,61 +1,56 @@
 
 """
-OpsPilot - Agent Loop
+OpsPilot - Multi-Tool Agent Loop
 
-A simulated agent that:
-1. Decides which tool to use.
-2. Executes the tool.
-3. Observes the result.
-4. Produces a final response.
+The simulated agent:
+1. Checks service health.
+2. Searches application logs.
+3. Collects observations.
+4. Generates an incident report.
 """
 
 from src.tools.executor import execute_tool
 
 
-# Maximum number of tool calls allowed in one run
 MAX_STEPS = 5
 
 
 def run_agent(user_request: str) -> dict:
     """
-    Run the simulated OpsPilot agent.
-
-    Args:
-        user_request: Incident or task provided by the user.
-
-    Returns:
-        Agent state containing observations and final response.
+    Run a simulated multi-tool incident investigation.
     """
 
-    # Store information collected during the agent's execution
+    # Agent's working memory for this execution
     state = {
         "user_request": user_request,
         "observations": [],
         "final_answer": None
     }
 
-    # SIMULATED DECISION:
-    # Later, an LLM will dynamically decide which tools to call.
+    # Predefined investigation plan.
+    # Later, an LLM will generate these decisions dynamically.
     plan = [
         {
             "tool": "check_service_health",
             "arguments": {
                 "service_name": "payment-api"
             }
+        },
+        {
+            "tool": "search_application_logs",
+            "arguments": {
+                "service_name": "payment-api",
+                "keyword": "database"
+            }
         }
     ]
 
     print("\n[OpsPilot] Starting incident investigation...")
 
-    # Agent execution loop
     step = 0
 
-    while step < MAX_STEPS:
-
-        # Stop if there are no more planned actions
-        if step >= len(plan):
-            print("\n[OpsPilot] No more tool calls required.")
-            break
+    # Agent execution loop
+    while step < MAX_STEPS and step < len(plan):
 
         # 1. DECISION
         action = plan[step]
@@ -75,7 +70,7 @@ def run_agent(user_request: str) -> dict:
 
         print(f"[Step {step + 1}] Observation: {result}")
 
-        # Stop if the tool execution failed
+        # Stop if a tool fails
         if not result["success"]:
             print("\n[OpsPilot] Investigation stopped due to tool failure.")
             break
@@ -83,20 +78,42 @@ def run_agent(user_request: str) -> dict:
         step += 1
 
     # 4. FINAL RESPONSE
-    if state["observations"] and state["observations"][-1]["success"]:
+    if len(state["observations"]) == 2 and all(
+        observation["success"]
+        for observation in state["observations"]
+    ):
 
-        health_result = state["observations"][-1]["result"]
+        health_result = state["observations"][0]["result"]
+        log_result = state["observations"][1]["result"]
+
+        matching_logs = log_result["logs"]
+
+        if matching_logs:
+            log_summary = "\n".join(
+                f"- [{log['level']}] {log['message']}"
+                for log in matching_logs
+            )
+        else:
+            log_summary = "No matching application logs found."
 
         state["final_answer"] = (
-            f"Incident investigation completed.\n"
+            "INCIDENT INVESTIGATION REPORT\n"
             f"Service: {health_result['service']}\n"
             f"Health Status: {health_result['status']}\n"
-            f"Note: This is a simulated investigation."
+            f"Matching Log Entries: {log_result['total_matches']}\n\n"
+            "Relevant Application Logs:\n"
+            f"{log_summary}\n\n"
+            "Preliminary Assessment:\n"
+            "Database connectivity or connection pool "
+            "pressure may be contributing to the incident.\n\n"
+            "Note: This is a simulated investigation. "
+            "The assessment is not an LLM-generated diagnosis."
         )
 
     else:
         state["final_answer"] = (
-            "The investigation could not be completed successfully."
+            "Investigation could not be completed successfully. "
+            "Review the tool execution results."
         )
 
     return state
@@ -105,8 +122,8 @@ def run_agent(user_request: str) -> dict:
 if __name__ == "__main__":
 
     incident = (
-        "Investigate the payment-api service "
-        "and check its health."
+        "Investigate payment-api because users "
+        "are experiencing payment failures."
     )
 
     result = run_agent(incident)

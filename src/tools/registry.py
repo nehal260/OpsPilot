@@ -9,6 +9,7 @@ available to the agent.
 from typing import Callable, Any
 
 from src.tools.health_check import check_service_health
+from src.tools.log_search import search_application_logs
 
 
 # Stores tool names and their corresponding Python functions
@@ -47,6 +48,7 @@ def list_tools() -> list[str]:
 
 # Register available OpsPilot tools
 register_tool("check_service_health", check_service_health)
+register_tool("search_application_logs", search_application_logs)
 
 
 if __name__ == "__main__":
