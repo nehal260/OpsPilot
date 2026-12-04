@@ -79,3 +79,23 @@ def test_health_check_tool_schema():
     assert parameters["type"] == "object"
     assert parameters["properties"]["service_name"]["type"] == "string"
     assert "service_name" in parameters["required"]
+
+
+def test_log_search_tool_schema():
+    """Verify the log-search tool schema."""
+
+    from src.tools.schemas import TOOL_SCHEMAS
+
+    schema = TOOL_SCHEMAS[1]
+
+    assert schema["name"] == "search_application_logs"
+
+    parameters = schema["parameters"]
+
+    assert parameters["type"] == "object"
+
+    assert parameters["properties"]["service_name"]["type"] == "string"
+    assert parameters["properties"]["keyword"]["type"] == "string"
+
+    assert "service_name" in parameters["required"]
+    assert "keyword" not in parameters["required"]
