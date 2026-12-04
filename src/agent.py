@@ -1,12 +1,12 @@
 
 """
-OpsPilot - Multi-Tool Agent Loop
+OpsPilot - Multi-Tool Agent with Failure Handling
 
-The simulated agent:
-1. Checks service health.
-2. Searches application logs.
-3. Collects observations.
-4. Generates an incident report.
+The agent:
+1. Executes multiple investigation tools.
+2. Collects observations.
+3. Tracks execution status.
+4. Generates a report based on available evidence.
 """
 
 from src.tools.executor import execute_tool
@@ -16,19 +16,16 @@ MAX_STEPS = 5
 
 
 def run_agent(user_request: str) -> dict:
-    """
-    Run a simulated multi-tool incident investigation.
-    """
+    """Run a simulated incident investigation."""
 
-    # Agent's working memory for this execution
     state = {
         "user_request": user_request,
         "observations": [],
-        "final_answer": None
+        "final_answer": None,
+        "status": "in_progress"
     }
 
-    # Predefined investigation plan.
-    # Later, an LLM will generate these decisions dynamically.
+    # Predefined plan: later replaced by LLM decisions
     plan = [
         {
             "tool": "check_service_health",
@@ -49,7 +46,6 @@ def run_agent(user_request: str) -> dict:
 
     step = 0
 
-    # Agent execution loop
     while step < MAX_STEPS and step < len(plan):
 
         # 1. DECISION
@@ -70,21 +66,33 @@ def run_agent(user_request: str) -> dict:
 
         print(f"[Step {step + 1}] Observation: {result}")
 
-        # Stop if a tool fails
+        # Stop safely when a tool fails
         if not result["success"]:
+            state["status"] = "incomplete"
             print("\n[OpsPilot] Investigation stopped due to tool failure.")
             break
 
         step += 1
 
-    # 4. FINAL RESPONSE
-    if len(state["observations"]) == 2 and all(
-        observation["success"]
-        for observation in state["observations"]
-    ):
+    # 4. DETERMINE FINAL STATUS
+    if state["status"] == "in_progress":
 
-        health_result = state["observations"][0]["result"]
-        log_result = state["observations"][1]["result"]
+        if step == len(plan):
+            state["status"] = "completed"
+        else:
+            state["status"] = "incomplete"
+
+    # 5. GENERATE FINAL REPORT
+    successful_observations = [
+        observation
+        for observation in state["observations"]
+        if observation["success"]
+    ]
+
+    if len(successful_observations) == 2:
+
+        health_result = successful_observations[0]["result"]
+        log_result = successful_observations[1]["result"]
 
         matching_logs = log_result["logs"]
 
@@ -105,16 +113,29 @@ def run_agent(user_request: str) -> dict:
             f"{log_summary}\n\n"
             "Preliminary Assessment:\n"
             "Database connectivity or connection pool "
-            "pressure may be contributing to the incident.\n\n"
-            "Note: This is a simulated investigation. "
-            "The assessment is not an LLM-generated diagnosis."
+            "pressure may be contributing to the incident."
+        )
+
+    elif successful_observations:
+
+        state["final_answer"] = (
+            "PARTIAL INVESTIGATION REPORT\n"
+            "Some investigation steps succeeded, but the "
+            "investigation could not be completed.\n"
+            f"Successful tool calls: {len(successful_observations)}"
         )
 
     else:
+
         state["final_answer"] = (
-            "Investigation could not be completed successfully. "
-            "Review the tool execution results."
+            "INVESTIGATION FAILED\n"
+            "No investigation tools completed successfully."
         )
+
+    state["final_answer"] += (
+        f"\n\nInvestigation Status: {state['status'].upper()}"
+        "\nNote: This is a simulated investigation."
+    )
 
     return state
 
