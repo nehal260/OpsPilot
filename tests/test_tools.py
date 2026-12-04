@@ -62,3 +62,20 @@ def test_unknown_tool():
 
     assert result["success"] is False
     assert "error" in result
+
+
+def test_health_check_tool_schema():
+    """Verify that the health-check tool schema is correctly defined."""
+
+    from src.tools.schemas import TOOL_SCHEMAS
+
+    schema = TOOL_SCHEMAS[0]
+
+    assert schema["name"] == "check_service_health"
+    assert "description" in schema
+
+    parameters = schema["parameters"]
+
+    assert parameters["type"] == "object"
+    assert parameters["properties"]["service_name"]["type"] == "string"
+    assert "service_name" in parameters["required"]
